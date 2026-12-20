@@ -1,0 +1,10 @@
+{
+  "id": "untoldecay.notionlense",
+  "name": "Notion Lense",
+  "apiVersion": 1,
+  "description": "A sidebar card with the team's priorities and open weekly actions, read from Notion.",
+  "host": {
+    "files": true,
+    "processes": [{ "id": "open-link", "program": "open" }]
+  }
+}
