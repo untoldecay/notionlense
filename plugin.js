@@ -62,9 +62,14 @@ const CSS = `
 [data-contribution-body]:has(> .nl)::-webkit-scrollbar{display:none}
 .nl-bar{position:sticky;top:0;z-index:2;background:var(--nl-bg)}
 .nl-bar:after{content:"";position:absolute;left:0;right:0;top:100%;height:12px;background:linear-gradient(var(--nl-bg),transparent);pointer-events:none}
-.nl-bot{position:sticky;bottom:0;z-index:2;padding-top:14px;margin-top:-6px;background:linear-gradient(transparent,var(--nl-bg) 14px)}
-.nl-bot .nl-foot{opacity:0;transition:opacity .2s}
-.nl-bot:hover .nl-foot{opacity:1}
+.nl-bot{position:sticky;bottom:0;z-index:2;padding-top:12px;margin:-6px 0 -4px;background:linear-gradient(transparent,var(--nl-bg) 12px);display:grid;grid-template-columns:22px 1fr 22px;align-items:center;min-height:22px}
+.nl-bot>.nl-dots,.nl-bot>.nl-foot{grid-area:1/2;justify-self:center;padding:0;transition:opacity .2s}
+.nl-bot>.nl-foot{opacity:0;white-space:nowrap;pointer-events:none}
+.nl-sy{grid-area:1/1;width:22px;height:22px;display:grid;place-items:center;color:var(--text-tertiary);opacity:0;transition:opacity .2s}
+.nl-sy svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nl-bot:hover .nl-sy,.nl-sy:focus-visible{opacity:1}
+.nl-bot:has(.nl-sy:hover,.nl-sy:focus-visible) .nl-dots{opacity:0}
+.nl-bot:has(.nl-sy:hover,.nl-sy:focus-visible) .nl-foot{opacity:1}
 .nl-sl{-webkit-mask-image:linear-gradient(90deg,transparent,#000 8px,#000 calc(100% - 8px),transparent);mask-image:linear-gradient(90deg,transparent,#000 8px,#000 calc(100% - 8px),transparent)}
 @media (prefers-reduced-motion:reduce){.nl *{transition:none!important}}
 `;
@@ -124,6 +129,7 @@ export function apply(ctx) {
   const icons = {
     flag: h("svg", { viewBox: "0 0 24 24", "aria-hidden": true }, h("path", { d: "M5 21V4m0 0h13l-3 4.5 3 4.5H5" })),
     board: h("svg", { viewBox: "0 0 24 24", "aria-hidden": true }, h("rect", { x: 4, y: 4, width: 4.5, height: 16, rx: 1.5 }), h("rect", { x: 10.8, y: 4, width: 4.5, height: 10, rx: 1.5 }), h("path", { d: "M19.5 5v13" })),
+    sync: h("svg", { viewBox: "0 0 24 24", "aria-hidden": true }, h("path", { d: "M20 11a8 8 0 0 0-14.6-4.5L4 8m0-4v4h4M4 13a8 8 0 0 0 14.6 4.5L20 16m0 4v-4h-4" })),
     list: h("svg", { viewBox: "0 0 24 24", "aria-hidden": true }, h("path", { d: "M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" })),
   };
 
@@ -231,9 +237,10 @@ export function apply(ctx) {
     const board = view.tab === "a" && view.board;
     return h("div", { className: "nl", onPointerDownCapture: keepScroll }, tabs, body,
       h("div", { className: "nl-bot" },
+        data.syncedAt && h("button", { className: "nl-sy", "aria-label": `Notion, synced ${ago(data.syncedAt)}` }, icons.sync),
         board && h("div", { className: "nl-dots" }, COLUMNS.map((who, i) =>
           h("button", { key: who, "aria-label": PEOPLE[who], title: PEOPLE[who], "aria-current": i === view.col, onClick: () => go(i, true) }))),
-        data.syncedAt && h("div", { className: "nl-foot", title: data.prioritiesFrom ? `Priorities from ${data.prioritiesFrom.title}` : "" }, `Notion, synced ${ago(data.syncedAt)}`)));
+        data.syncedAt && h("div", { className: "nl-foot", "aria-hidden": true, title: data.prioritiesFrom ? `Priorities from ${data.prioritiesFrom.title}` : "" }, `Notion, synced ${ago(data.syncedAt)}`)));
   }
 
   sections.registerCard({ id: "priorities", title: "Priorities", icon: icons.flag, component: Card });
