@@ -125,6 +125,16 @@ export function apply(ctx) {
     ? h("span", { className: "nl-w", "aria-label": PEOPLE[who] ?? who }, [...who].map((c) => h("i", { key: c, className: c, "aria-hidden": true }, c)))
     : h("span", { className: "nl-s" }, "No lead");
 
+  // ponytail: Buzz's sidebar jumps to the top after a click in the card (cause is in the host, not found).
+  // Put every scrolled ancestor back where it was; drop this once Buzz fixes it.
+  function keepScroll(e) {
+    const kept = [];
+    for (let el = e.currentTarget.parentElement; el; el = el.parentElement) if (el.scrollTop) kept.push([el, el.scrollTop]);
+    const put = () => kept.forEach(([el, top]) => { if (el.scrollTop === 0) el.scrollTop = top; });
+    [0, 50, 150, 400].forEach((ms) => setTimeout(put, ms));
+    requestAnimationFrame(() => requestAnimationFrame(put));
+  }
+
   function Card() {
     const [, force] = React.useReducer((n) => n + 1, 0);
     const [view, setView] = React.useState(() => load(VIEW, { tab: "p", board: false, col: 0 }));
@@ -211,7 +221,7 @@ export function apply(ctx) {
           h("button", { key: who, "aria-label": PEOPLE[who], title: PEOPLE[who], "aria-current": i === view.col, onClick: () => go(i, true) }))),
       ];
     }
-    return h("div", { className: "nl" }, tabs, body,
+    return h("div", { className: "nl", onPointerDownCapture: keepScroll }, tabs, body,
       data.syncedAt && h("div", { className: "nl-foot", title: data.prioritiesFrom ? `Priorities from ${data.prioritiesFrom.title}` : "" }, `Notion, synced ${ago(data.syncedAt)}`));
   }
 
