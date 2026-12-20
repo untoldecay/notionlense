@@ -57,6 +57,15 @@ const CSS = `
 /* ponytail: tints the host frame through its data attribute; drop if Buzz renames it. */
 .nl,[data-sidebar-card]:has(.nl){--nl-bg:color-mix(in srgb,var(--surface-panel) 95%,black);--nl-well:color-mix(in srgb,var(--surface-panel) 89%,black)}
 [data-sidebar-card]:has(.nl){background:var(--nl-bg)}
+/* Host body: no scrollbar. Tabs stick on top, dots and sync time stick at the bottom, both over a feather. */
+[data-contribution-body]:has(> .nl){scrollbar-width:none}
+[data-contribution-body]:has(> .nl)::-webkit-scrollbar{display:none}
+.nl-bar{position:sticky;top:0;z-index:2;background:var(--nl-bg)}
+.nl-bar:after{content:"";position:absolute;left:0;right:0;top:100%;height:12px;background:linear-gradient(var(--nl-bg),transparent);pointer-events:none}
+.nl-bot{position:sticky;bottom:0;z-index:2;padding-top:14px;margin-top:-6px;background:linear-gradient(transparent,var(--nl-bg) 14px)}
+.nl-bot .nl-foot{opacity:0;transition:opacity .2s}
+.nl-bot:hover .nl-foot{opacity:1}
+.nl-sl{-webkit-mask-image:linear-gradient(90deg,transparent,#000 8px,#000 calc(100% - 8px),transparent);mask-image:linear-gradient(90deg,transparent,#000 8px,#000 calc(100% - 8px),transparent)}
 @media (prefers-reduced-motion:reduce){.nl *{transition:none!important}}
 `;
 
@@ -217,12 +226,14 @@ export function apply(ctx) {
                   h("span", { className: "nl-s" }, a.dateLabel, Chip(a)))))
                 : h("div", { className: "nl-empty" }, "Nothing open."));
           })),
-        h("div", { key: "dots", className: "nl-dots" }, COLUMNS.map((who, i) =>
-          h("button", { key: who, "aria-label": PEOPLE[who], title: PEOPLE[who], "aria-current": i === view.col, onClick: () => go(i, true) }))),
       ];
     }
+    const board = view.tab === "a" && view.board;
     return h("div", { className: "nl", onPointerDownCapture: keepScroll }, tabs, body,
-      data.syncedAt && h("div", { className: "nl-foot", title: data.prioritiesFrom ? `Priorities from ${data.prioritiesFrom.title}` : "" }, `Notion, synced ${ago(data.syncedAt)}`));
+      h("div", { className: "nl-bot" },
+        board && h("div", { className: "nl-dots" }, COLUMNS.map((who, i) =>
+          h("button", { key: who, "aria-label": PEOPLE[who], title: PEOPLE[who], "aria-current": i === view.col, onClick: () => go(i, true) }))),
+        data.syncedAt && h("div", { className: "nl-foot", title: data.prioritiesFrom ? `Priorities from ${data.prioritiesFrom.title}` : "" }, `Notion, synced ${ago(data.syncedAt)}`)));
   }
 
   sections.registerCard({ id: "priorities", title: "Priorities", icon: icons.flag, component: Card });
