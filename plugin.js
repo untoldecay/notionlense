@@ -212,5 +212,5 @@ export function apply(ctx) {
       data.syncedAt && h("div", { className: "nl-foot", title: data.prioritiesFrom ? `Priorities from ${data.prioritiesFrom.title}` : "" }, `Notion, synced ${ago(data.syncedAt)}`));
   }
 
-  sections.registerCard({ id: "fray", title: "Fray", icon: icons.flag, component: Card });
+  sections.registerCard({ id: "priorities", title: "Priorities", icon: icons.flag, component: Card });
 }
