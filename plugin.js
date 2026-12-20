@@ -15,22 +15,22 @@ const CSS = `
 :where(.nl button){font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
 .nl :focus-visible{outline:2px solid var(--border-focus,#5f55fa);outline-offset:1px}
 .nl-bar{display:flex;gap:4px;align-items:center;margin:0 0 6px}
-.nl-seg{flex:1;display:grid;grid-template-columns:1fr 1fr;background:var(--affordance-subtle);border-radius:9px;padding:2px;font-size:13px}
+.nl-seg{flex:1;display:grid;grid-template-columns:1fr 1fr;background:var(--nl-well);border-radius:9px;padding:2px;font-size:13px}
 .nl-seg button{padding:3px 0;border-radius:7px;color:var(--text-secondary);text-align:center}
 .nl-seg [aria-selected=true]{background:var(--surface-panel);color:var(--text-standard);font-weight:500;box-shadow:0 0 0 .5px var(--border-standard)}
 .nl-ib{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--text-secondary);flex:none}
-.nl-ib:hover{background:var(--affordance-subtle-hover);color:var(--text-standard)}
+.nl-ib:hover{background:var(--nl-well);color:var(--text-standard)}
 .nl-ib svg,.nl-ib+svg{width:16px;height:16px}
 .nl svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block}
 .nl-r{display:flex;align-items:center;gap:8px;min-height:32px;padding:4px 6px;border-radius:var(--radius-row,8px);width:100%}
-.nl-r:hover{background:var(--affordance-sidebar-hover,var(--affordance-subtle-hover))}
+.nl-r:hover{background:var(--nl-well)}
 .nl-n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nl-p{width:20px;color:var(--text-secondary);font-size:12px;font-weight:500;flex:none}
 .nl-w{display:flex;flex:none}
 .nl-w i{font-style:normal;width:20px;height:20px;padding-top:1px;box-sizing:border-box;border-radius:50%;display:grid;place-items:center;font-size:11px;line-height:1;font-weight:500;background:var(--cobalt-4,#d9e7fb);color:var(--cobalt-11,#264975)}
 .nl-w .G{background:var(--bee-4,#f1e3be);color:var(--bee-11,#584504)}
 .nl-w .A{background:var(--iris-4,#dde1fe);color:var(--iris-11,#3d407a)}
-.nl-w i+i{margin-left:-5px;box-shadow:0 0 0 2px var(--surface-panel)}
+.nl-w i+i{margin-left:-5px;box-shadow:0 0 0 2px var(--nl-bg)}
 .nl-s{color:var(--text-secondary);font-size:12px;line-height:16px;flex:none}
 .nl-cb{width:16px;height:16px;border-radius:5px;border:1.5px solid var(--border-prominent,#c9c9cf);flex:none;display:grid;place-items:center;box-sizing:border-box}
 .nl-cb[aria-checked=true]{background:var(--text-standard);border-color:var(--text-standard)}
@@ -42,11 +42,11 @@ const CSS = `
 .nl-col{flex:0 0 calc(100% - 28px);scroll-snap-align:start;transition:opacity .2s}
 .nl-col:not(.on){opacity:.45}
 .nl-ch{display:flex;align-items:center;gap:8px;height:32px;font-weight:500}.nl-ch .nl-s{margin-left:auto;font-weight:400}
-.nl-k{background:var(--affordance-subtle);border-radius:9px;padding:8px 10px;margin-bottom:6px;line-height:18px;display:flex;gap:8px;align-items:flex-start}
+.nl-k{background:var(--surface-panel);box-shadow:0 0 0 .5px var(--border-standard);border-radius:9px;padding:8px 10px;margin-bottom:6px;line-height:18px;display:flex;gap:8px;align-items:flex-start}
 .nl-k .nl-cb{width:14px;height:14px;border-radius:4px;margin-top:2px}
 .nl-k .nl-cb[aria-checked=true]:after{width:7px;height:3.5px}
 .nl-k>div{flex:1;min-width:0}.nl-kt{text-wrap:pretty}.nl-k .nl-s{display:block;margin-top:3px}
-.nl-chip{display:inline-block;font-size:11px;line-height:16px;padding:0 6px;border-radius:6px;margin-left:6px;background:var(--surface-panel);white-space:nowrap}
+.nl-chip{display:inline-block;font-size:11px;line-height:16px;padding:0 6px;border-radius:6px;margin-left:6px;background:var(--nl-bg);white-space:nowrap}
 .nl-chip.open{color:var(--text-success,#3c8a4a)}.nl-chip.progress{color:var(--text-warning,#b36b00)}
 .nl-empty{color:var(--text-secondary);padding:6px;font-size:13px}
 .nl-dots{display:flex;justify-content:center;padding-top:2px}
@@ -55,7 +55,8 @@ const CSS = `
 .nl-dots [aria-current=true]:before{width:14px;background:var(--text-standard)}
 .nl-foot{color:var(--text-tertiary);font-size:11px;line-height:16px;padding:4px 6px 0}
 /* ponytail: tints the host frame through its data attribute; drop if Buzz renames it. */
-[data-sidebar-card]:has(> * .nl){background:color-mix(in srgb,var(--surface-panel) 95%,black)}
+.nl,[data-sidebar-card]:has(.nl){--nl-bg:color-mix(in srgb,var(--surface-panel) 95%,black);--nl-well:color-mix(in srgb,var(--surface-panel) 89%,black)}
+[data-sidebar-card]:has(.nl){background:var(--nl-bg)}
 @media (prefers-reduced-motion:reduce){.nl *{transition:none!important}}
 `;
 
