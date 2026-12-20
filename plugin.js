@@ -54,6 +54,8 @@ const CSS = `
 .nl-dots button:before{content:"";width:6px;height:6px;border-radius:3px;background:var(--border-prominent,#c9c9cf);transition:width .2s,background .2s}
 .nl-dots [aria-current=true]:before{width:14px;background:var(--text-standard)}
 .nl-foot{color:var(--text-tertiary);font-size:11px;line-height:16px;padding:4px 6px 0}
+/* ponytail: tints the host frame through its data attribute; drop if Buzz renames it. */
+[data-sidebar-card]:has(> * .nl){background:color-mix(in srgb,var(--surface-panel) 95%,black)}
 @media (prefers-reduced-motion:reduce){.nl *{transition:none!important}}
 `;
 
