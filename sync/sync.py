@@ -60,6 +60,11 @@ PREFIX = re.compile(r"^\s*((?:cam|guigz|ensemble|together)(?:\s*(?:\+|&|ou|et)\s
 ISSUE = re.compile(r"(?:issue(?:\s+github)?\s*)#(\d+)", re.I)
 
 
+def moved(todo):
+    """Carried over to a newer weekly: the line ends with "↗ <link>"."""
+    return "↗" in text(todo["to_do"]["rich_text"])
+
+
 def action(todo, owner, weekly):
     raw = text(todo["to_do"]["rich_text"]).strip()
     m = PREFIX.match(raw)
@@ -91,7 +96,7 @@ def read_weekly(page):
                 in_actions = "suivi des actions" in text(b[t]["rich_text"]).lower()
             elif t == "heading_3" and in_actions:
                 owner = who(text(b[t]["rich_text"]))
-            elif t == "to_do" and in_actions and not b[t]["checked"]:
+            elif t == "to_do" and in_actions and not b[t]["checked"] and not moved(b):
                 actions.append(action(b, owner, weekly))
             elif t == "table" and priorities is None:
                 rows = [[text(c) for c in r["table_row"]["cells"]] for r in children(b["id"])]
@@ -134,6 +139,7 @@ def _selftest():
     assert who("Cam + Guigz") == "CG" and who("👤 Guigz") == "G"
     w = {"title": "W", "date": "2026-12-18", "url": "u", "label": "18 Dec"}
     td = lambda s: {"id": "x", "to_do": {"rich_text": [{"plain_text": s}], "checked": False}}
+    assert moved(td("Session discovery. ↗ Weekly 18 déc.")) and not moved(td("Session discovery."))
     a = action(td("Cam : bug de space. Issue GitHub #19 corrigé."), "CG", w)
     assert a["owner"] == "C" and a["chip"]["label"] == "Issue #19" and a["title"] == "Bug de space", a
     assert action(td("Ensemble : session Capture."), "C", w)["owner"] == "CG"
