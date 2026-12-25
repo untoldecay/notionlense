@@ -5,9 +5,13 @@ A Buzz sidebar card that shows the team's priorities and the open actions from t
 - **Priorities**: the first table starting with "Prio" in the newest weekly.
 - **Actions**: unchecked to-dos under "Suivi des actions", as a list or one column per person.
 
-The plugin holds no Notion key. It reads `~/.notionlense/data.json`, which `sync/sync.py` writes.
+The plugin holds no Notion key. It reads the team's feed, an n8n workflow (`n8n/notion-lense.json`) that reads the weeklies and writes ticks back to Notion. Without a connection it falls back to `~/.notionlense/data.json`, which `sync/sync.py` writes.
 
-## Setup
+## Connect
+
+Settings → Notion Lense → paste the connection code (`nl1.…`) you were given. On the Mac that runs the workflow, `~/.notionlense/connection.json` (`{"url", "key"}`) does the same.
+
+## Local mode (no n8n)
 
 1. Create `~/.notionlense/config.json`:
    ```json
@@ -19,4 +23,4 @@ The plugin holds no Notion key. It reads `~/.notionlense/data.json`, which `sync
    ```
 3. In Buzz: Settings → Plugins → Add → choose this folder.
 
-Ticked actions are saved on this computer only, until the sync can write them back to Notion.
+With a connection, ticking an action ticks its to-do in Notion. In local mode, ticks stay on this computer.

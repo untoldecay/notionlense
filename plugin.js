@@ -1,9 +1,13 @@
 // Notion Lense: a sidebar card with the team's priorities and open weekly actions.
-// Data comes from ~/.notionlense/data.json, written by sync/sync.py. No Notion key here.
+// Data comes from the team's n8n feed when a connection code is set (Settings → Notion Lense),
+// else from ~/.notionlense/data.json written by sync/sync.py. No Notion key here.
 export const inject = ["react", "host"];
 
 const DATA = "~/.notionlense/data.json";
-const TICKS = "notionlense.ticks.v1"; // ponytail: ticks stay on this Mac until the sync can write them back to Notion
+const CONN_FILE = "~/.notionlense/connection.json"; // {url, key}: lets this Mac connect without pasting a code
+const CONN = "notionlense.connection.v1";
+const TICKS = "notionlense.ticks.v1"; // with a connection, a tick is also written to Notion
+const FEED_MS = 5 * 60000;
 const VIEW = "notionlense.view.v1";
 const POLL_MS = 30000;
 const PEOPLE = { C: "Cam", G: "Guigz", A: "Agents", CG: "Together" };
@@ -103,11 +107,37 @@ export function apply(ctx) {
     return () => style.remove();
   });
 
+  // Connection to the n8n feed: a pasted code wins, else the file on this Mac.
+  const decode = (code) => {
+    try { const c = JSON.parse(atob(code.trim().replace(/^nl1\./, "").replace(/-/g, "+").replace(/_/g, "/"))); return c.url && c.key ? c : null; } catch { return null; }
+  };
+  async function connection() {
+    const code = localStorage.getItem(CONN);
+    if (code) return decode(code);
+    try { const c = JSON.parse(new TextDecoder().decode(await ctx.host.readFile(CONN_FILE))); return c.url && c.key ? c : null; } catch { return null; }
+  }
+  async function call(conn, path, body) {
+    const r = await ctx.host.request({
+      url: conn.url + path, method: body ? "POST" : "GET",
+      headers: { "X-Lense-Key": conn.key, ...(body ? { "Content-Type": "application/json" } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (r.status !== 200) throw new Error(`Feed answered ${r.status}`);
+    return JSON.parse(typeof r.body === "string" ? r.body : new TextDecoder().decode(r.body));
+  }
+
   // One shared copy of the data for every card instance.
-  let data = null, error = null, stamp = null;
+  let data = null, error = null, stamp = null, conn = null, fetchedAt = 0;
   const listeners = new Set();
   const emit = () => listeners.forEach((fn) => fn());
-  async function refresh() {
+  async function refresh(force) {
+    conn = await connection();
+    if (conn) {
+      if (!force && data && Date.now() - fetchedAt < FEED_MS) return;
+      try { data = await call(conn, ""); fetchedAt = Date.now(); error = null; }
+      catch { error = data ? null : "Could not reach the Notion feed."; }
+      return emit();
+    }
     try {
       const st = await ctx.host.stat?.(DATA);
       const key = st ? `${st.modified ?? st.mtime ?? ""}:${st.size ?? ""}` : Math.random();
@@ -132,6 +162,29 @@ export function apply(ctx) {
     sync: h("svg", { viewBox: "0 0 24 24", "aria-hidden": true }, h("path", { d: "M20 11a8 8 0 0 0-14.6-4.5L4 8m0-4v4h4M4 13a8 8 0 0 0 14.6 4.5L20 16m0 4v-4h-4" })),
     list: h("svg", { viewBox: "0 0 24 24", "aria-hidden": true }, h("path", { d: "M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" })),
   };
+
+  // Ticks: shown at once, written to Notion when connected, undone if Notion refuses.
+  async function writeTick(id, checked) {
+    if (!conn) return true;
+    try { await call(conn, "-tick", { id, checked }); return true; } catch { return false; }
+  }
+  const settings = ctx.reflect.get("settingsCards");
+  settings?.register?.({ id: "notionlense", title: "Notion Lense", component: Settings });
+  function Settings() {
+    const [code, setCode] = React.useState(() => localStorage.getItem(CONN) ?? "");
+    const [note, setNote] = React.useState("");
+    const saveCode = () => {
+      if (code.trim() && !decode(code)) return setNote("This code doesn't look right.");
+      if (code.trim()) localStorage.setItem(CONN, code.trim()); else localStorage.removeItem(CONN);
+      setNote("Saved."); refresh(true);
+    };
+    return h("div", { style: { display: "grid", gap: 8, maxWidth: 520 } },
+      h("p", null, "Paste the connection code Cam gave you. It links the sidebar card to the team's Notion weeklies, and ticks are written back to Notion."),
+      h("input", { type: "password", value: code, placeholder: "nl1.…", onChange: (e) => setCode(e.target.value), "aria-label": "Connection code",
+        style: { font: "inherit", padding: "6px 8px", borderRadius: 8, border: "1px solid var(--border-standard)", background: "transparent", color: "inherit" } }),
+      h("div", { style: { display: "flex", gap: 8, alignItems: "center" } },
+        h("button", { onClick: saveCode }, "Save"), note && h("span", { style: { color: "var(--text-secondary)" } }, note)));
+  }
 
   const openLink = (url) => {
     if (url && LINK.test(url)) ctx.host.spawn?.("open-link", { args: [url] });
@@ -160,7 +213,8 @@ export function apply(ctx) {
     React.useEffect(() => { listeners.add(force); return () => listeners.delete(force); }, []);
     React.useEffect(() => save(VIEW, view), [view]);
     const set = (patch) => setView((v) => ({ ...v, ...patch }));
-    const tick = (id) => setTicks((t) => { const n = { ...t }; if (n[id]) delete n[id]; else n[id] = Date.now(); save(TICKS, n); return n; });
+    const flip = (id) => setTicks((t) => { const n = { ...t }; if (n[id]) delete n[id]; else n[id] = Date.now(); save(TICKS, n); return n; });
+    const tick = async (id) => { const checked = !ticks[id]; flip(id); if (!(await writeTick(id, checked))) flip(id); };
 
     const actions = data?.actions ?? [];
     const open = actions.filter((a) => !ticks[a.id]).length;
